@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { clientIp, rateLimit, tooManyRequests } from "./_lib/rateLimit.js";
+import { GEMINI_MODELS, isKeyProblem } from "./_lib/gemini.js";
 
 const API_KEY = process.env.API_KEY;
 
@@ -98,16 +99,28 @@ export default async function handler(req, res) {
 
     const contents = toGeminiHistory(messages);
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
-      contents,
-      config: {
-        systemInstruction: SYSTEM,
-        maxOutputTokens: 700,
-      },
-    });
-
-    const text = response.text;
+    let text = "";
+    for (const [i, model] of GEMINI_MODELS.entries()) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction: SYSTEM,
+            // Newer models count their thinking towards this limit, so leave
+            // room for it or short answers come back cut off.
+            maxOutputTokens: 2048,
+            thinkingConfig: { thinkingLevel: "LOW" },
+          },
+        });
+        text = response.text;
+        console.log(`chat answered by ${model}`);
+        break;
+      } catch (e) {
+        if (isKeyProblem(e?.status) || i === GEMINI_MODELS.length - 1) throw e;
+        console.error(`gemini error [${model}]:`, e);
+      }
+    }
 
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ text });
