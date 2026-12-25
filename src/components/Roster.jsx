@@ -119,6 +119,7 @@ export default function Roster({ onBack, onSessionExpired }) {
             body: personText(current, p),
           }),
         });
+        if (r.status === 401) return flash("Your login has expired. Save, then sign in again.");
         const d = await r.json();
         if (d.ok) ok++;
       } catch {

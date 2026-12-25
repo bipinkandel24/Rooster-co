@@ -105,7 +105,7 @@ export function requireOwner(req, res) {
 
   const session = readSession(readCookie(req, SESSION_COOKIE));
   if (!session) {
-    res.status(401).json({ ok: false, error: "Not signed in" });
+    res.status(401).json({ ok: false, error: "Your login has expired. Log out, then sign in again." });
     return null;
   }
   return session;

@@ -27,6 +27,7 @@ async function tx(mode, fn) {
 
 export const putScan = (id, payload) => tx("readwrite", (s) => s.put(payload, id));
 export const getScan = (id) => tx("readonly", (s) => s.get(id));
+export const scanIds = () => tx("readonly", (s) => s.getAllKeys());
 export const deleteScan = (id) => tx("readwrite", (s) => s.delete(id));
 export const clearScans = () => tx("readwrite", (s) => s.clear());
 

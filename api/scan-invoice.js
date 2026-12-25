@@ -1,3 +1,6 @@
+import { GEMINI_MODELS, isKeyProblem } from "./_lib/gemini.js";
+import { requireOwner } from "./_lib/session.js";
+
 const PROMPT = `You are reading a supplier invoice for an Australian restaurant (Rooster & Co, Balwyn North VIC).
 
 Extract the details and respond with ONLY a JSON object, no markdown fences, no preamble:
@@ -29,15 +32,12 @@ Rules:
 - List at most 30 line items. If the invoice has more, include the first 30 and set notes to "more line items not captured".
 - The totals matter most. Always fill subtotal, gst and total before spending effort on line items.`;
 
-// Tried in order — if the first isn't available on this key, the next is used.
-const MODELS = ["gemini-3.6-flash", "gemini-flash-latest", "gemini-3.6-flash"];
-
 async function callGemini(model, key, image, mediaType) {
   const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [
           {
@@ -48,8 +48,8 @@ async function callGemini(model, key, image, mediaType) {
           },
         ],
         generationConfig: {
-          temperature: 0,
-          maxOutputTokens: 8192,
+          // Newer models count their thinking towards this limit.
+          maxOutputTokens: 16384,
           responseMimeType: "application/json",
         },
       }),
@@ -99,6 +99,7 @@ function repairTruncatedJson(text) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
+  if (!requireOwner(req, res)) return;
 
   try {
     const { image, mediaType } = req.body || {};
@@ -116,16 +117,16 @@ export default async function handler(req, res) {
     let last = null;
     let good = null;
 
-    for (const model of MODELS) {
+    for (const model of GEMINI_MODELS) {
       const attempt = await callGemini(model, key, image, mediaType);
       if (attempt.ok) {
         good = attempt;
+        console.log(`scan-invoice answered by ${model}`);
         break;
       }
       last = { model, status: attempt.status, body: attempt.body };
       console.error(`gemini error [${model}] ${attempt.status}:`, attempt.body);
-      // A bad key or disabled API won't be fixed by trying another model
-      if (attempt.status === 400 || attempt.status === 403) break;
+      if (isKeyProblem(attempt.status)) break;
     }
 
     if (!good) {
