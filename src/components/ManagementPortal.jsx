@@ -7,6 +7,7 @@ import InvoiceScanner from "./InvoiceScanner";
 import StockTake from "./StockTake";
 import WeeklyPnl from "./WeeklyPnl";
 import Roster from "./Roster";
+import BackupCard from "./BackupCard";
 
 export default function ManagementPortal({ onBack, onLogout, onSessionExpired }) {
   const [staffId, setStaffId] = useState(null);
@@ -162,6 +163,8 @@ export default function ManagementPortal({ onBack, onLogout, onSessionExpired })
         </div>
         <h2 className="rc-detail-title">Management</h2>
       </div>
+
+      <BackupCard />
 
       <div className="rc-stock-list" style={{ marginBottom: 22 }}>
         <button onClick={() => setShowInvoices(true)} className="rc-menu-item">
