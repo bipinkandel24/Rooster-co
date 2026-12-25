@@ -1,5 +1,6 @@
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
+import { requireOwner } from "./_lib/session.js";
 
 const MAX_MESSAGES = 25;
 const MAX_BYTES = 15 * 1024 * 1024; // PDFs run larger than photos
@@ -21,6 +22,10 @@ const isImage = (t) => /^image\/(jpe?g|png|heic|heif)$/i.test(t || "");
 const isPdf = (t) => /^application\/pdf$/i.test(t || "");
 
 export default async function handler(req, res) {
+  // This reads a real mailbox, so check the login before anything else.
+  if (!requireOwner(req, res)) return;
+  res.setHeader("Cache-Control", "no-store, private");
+
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) {

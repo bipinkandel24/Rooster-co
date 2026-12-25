@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { requireOwner } from "./_lib/session.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -6,6 +7,7 @@ const looksLikeEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
+  if (!requireOwner(req, res)) return;
 
   try {
     const { to, image, pdf, filename, supplier, invoiceNumber, invoiceDate, total, note, subject } =

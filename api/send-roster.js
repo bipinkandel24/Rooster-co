@@ -1,9 +1,11 @@
 import { Resend } from "resend";
+import { requireOwner } from "./_lib/session.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
+  if (!requireOwner(req, res)) return;
 
   try {
     const { to, name, week, body } = req.body || {};
